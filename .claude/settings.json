@@ -1,0 +1,19 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/hooks/protect-tests.js"
+          },
+          {
+            "type": "command",
+            "command": "node .claude/hooks/protect-bank-rules.js"
+          }
+        ]
+      }
+    ]
+  }
+}

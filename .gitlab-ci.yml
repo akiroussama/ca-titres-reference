@@ -1,0 +1,98 @@
+# Pipeline de référence — la « boucle de plus » qui bloque les conneries de l'IA au MR.
+# Honnête : non validé localement (pas de Maven ici) ; ce 1er pipeline fait foi.
+# Stages : build -> test -> quality. La sécurité native GitLab (Secret Detection, SAST,
+# Dependency Scanning) est incluse via templates ; ses jobs se placent en stage `test`
+# selon la version GitLab (à confirmer au 1er pipeline).
+
+include:
+  - template: Jobs/Secret-Detection.gitlab-ci.yml
+  - template: Jobs/SAST.gitlab-ci.yml
+  - template: Jobs/Dependency-Scanning.gitlab-ci.yml
+
+stages:
+  - build
+  - test
+  - quality
+
+variables:
+  MAVEN_CLI_OPTS: "-B -ntp"
+  MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
+
+default:
+  image: maven:3.9-eclipse-temurin-17
+  cache:
+    key: "$CI_COMMIT_REF_SLUG"
+    paths:
+      - .m2/repository
+
+# Ne lancer que sur les merge requests et la branche par défaut.
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+build-backend:
+  stage: build
+  script:
+    - cd backend
+    - mvn $MAVEN_CLI_OPTS clean compile
+
+# test + GATE DE COUVERTURE : jacoco:check (lié à `verify`) échoue le build sous le seuil.
+test-backend:
+  stage: test
+  script:
+    - cd backend
+    - mvn $MAVEN_CLI_OPTS verify
+  artifacts:
+    when: always
+    reports:
+      junit: backend/target/surefire-reports/TEST-*.xml
+    paths:
+      - backend/target/site/jacoco/
+    expire_in: 1 week
+
+# GATE ANTI-AFFAIBLISSEMENT : un test affaibli laisse survivre un mutant -> score baisse
+# -> pipeline ROUGE. C'est le vrai filet (l'« assertion-count » serait contournable).
+mutation-backend:
+  stage: quality
+  script:
+    - cd backend
+    - mvn $MAVEN_CLI_OPTS test-compile org.pitest:pitest-maven:mutationCoverage
+  artifacts:
+    when: always
+    paths:
+      - backend/target/pit-reports/
+    expire_in: 1 week
+
+# GARDE-FOUS « conneries IA » portés en CI (scope backend/src/main + allowlist
+# legacy/instructions). Vaut même quand l'IA pousse sans hook local.
+guardrails:
+  stage: quality
+  image: alpine:3.20
+  before_script:
+    - apk add --no-cache bash grep
+  script:
+    - bash ci/gate-ai-guardrails.sh
+
+# --- Front Angular (Phase 0.3) ---
+# node + Chromium pour `ng test` headless. NON validé sur le poste de
+# génération (pas de ng) : ces deux jobs sont la 1re vraie validation du
+# front. Optim : committer package-lock.json puis passer à `npm ci`.
+build-frontend:
+  stage: build
+  image: node:20
+  script:
+    - cd frontend
+    - npm install
+    - npx ng build
+
+test-frontend:
+  stage: test
+  image: node:20
+  before_script:
+    - apt-get update && apt-get install -y chromium
+    - export CHROME_BIN=$(which chromium)
+  script:
+    - cd frontend
+    - npm install
+    - npx ng test --watch=false --browsers=ChromeHeadlessNoSandbox

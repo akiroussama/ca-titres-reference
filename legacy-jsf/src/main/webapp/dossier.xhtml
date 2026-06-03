@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Vue JSF historique (Facelets). UI et logique mélangées : à migrer vers Angular. -->
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="http://java.sun.com/jsf/html"
+                xmlns:ui="http://java.sun.com/jsf/facelets">
+  <h:form id="formDossier">
+    <h:panelGrid columns="2">
+      <h:outputLabel for="id" value="Numéro de dossier" />
+      <h:inputText id="id" value="#{dossierBean.dossierId}" />
+
+      <h:outputLabel value="Solde espèces" />
+      <h:outputText value="#{dossierBean.solde}" />
+
+      <h:outputLabel value="IBAN" />
+      <h:outputText value="#{dossierBean.dossier.iban}" />
+    </h:panelGrid>
+
+    <h:commandButton value="Charger le dossier" action="#{dossierBean.charger}" />
+  </h:form>
+</ui:composition>

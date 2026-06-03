@@ -1,0 +1,10 @@
+# Étend le ruleset gitleaks par défaut de GitLab avec nos règles métier banque.
+# Référencé par .gitlab/secret-detection-ruleset.toml (passthrough fichier).
+[extend]
+path = "/gitleaks.toml"
+
+[[rules]]
+  id = "iban-fr-en-clair"
+  description = "IBAN français en clair (donnée sensible interdite dans le code/les logs)"
+  regex = '''FR\d{2}(?:\s?\d{4}){5}\s?\d{3}'''
+  tags = ["pii", "banque"]
