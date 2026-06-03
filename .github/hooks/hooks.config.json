@@ -1,0 +1,16 @@
+{
+  "//": "Hook Copilot CLI — interdit un RIB/IBAN FR en dur dans le code. La config de hooks Copilot accepte la structure Claude Code (matcher/hooks imbriques, type, event preToolUse OU PreToolUse). Coller ce bloc 'hooks' dans le fichier de configuration Copilot CLI (celui qui porte mcpServers/lspServers), niveau depot ou utilisateur. La detection est faite par le script command ci-dessous (exit 2 = bloque).",
+  "hooks": {
+    "preToolUse": [
+      {
+        "matcher": "write|edit|create|str_replace|apply_patch|Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .github/hooks/protect-rib-en-dur.js"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "//": "Exemple minimal. Colle ce bloc 'hooks' dans la config Copilot CLI. preToolUse = avant chaque action de l'outil ; matcher = sur quels outils ; command = quoi lancer.",
+  "hooks": {
+    "preToolUse": [
+      {
+        "matcher": "write|edit|Write|Edit",
+        "hooks": [
+          { "type": "command", "command": "node .github/hooks/exemple/bloque-mot.js" }
+        ]
+      }
+    ]
+  }
+}
